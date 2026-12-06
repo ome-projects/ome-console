@@ -72,6 +72,11 @@ func TestExplainGroups(t *testing.T) {
 		llamaEntry(boolean(false), 1, 1, 1),
 		Entry{Format: &Versioned{Name: "gguf"}, Framework: &Versioned{Name: "transformers"}, AutoSelect: boolean(true), Priority: 1},
 	)
+	// OME counts only autoSelect: true entries, so an unset one that matches does not score.
+	unsetEntry := clusterRuntime("unset-entry",
+		llamaEntry(nil, 1, 1, 1),
+		Entry{Format: &Versioned{Name: "gguf"}, Framework: &Versioned{Name: "transformers"}, AutoSelect: boolean(true), Priority: 1},
+	)
 	negative := clusterRuntime("negative", llamaEntry(boolean(true), 1, -5, 1))
 	tooSmall := withRange(clusterRuntime("srt-llama-3-2-1b-instruct", llamaEntry(boolean(true), 1, 1, 1)), "500M", "2B")
 	wrongModel := clusterRuntime("mistral", Entry{
@@ -82,12 +87,12 @@ func TestExplainGroups(t *testing.T) {
 		Priority:     1,
 	})
 	empty := clusterRuntime("empty")
-	runtimes := append([]Runtime{disabled, noAutoSelect, otherEntry, negative, tooSmall, wrongModel, empty}, scoringExample()...)
+	runtimes := append([]Runtime{disabled, noAutoSelect, otherEntry, unsetEntry, negative, tooSmall, wrongModel, empty}, scoringExample()...)
 
 	ranked := Explain(runtimes, Request{Model: llama()})
 	equalStrings(t, "ranking", names(ranked), []string{
 		"team-llama", "vllm-llama", "srt-llama-small", "srt-llama-large",
-		"named-only", "negative", "other-entry",
+		"named-only", "negative", "other-entry", "unset-entry",
 		"disabled", "empty", "mistral", "srt-llama-3-2-1b-instruct",
 	})
 	byName := map[string]Candidate{}
@@ -98,6 +103,7 @@ func TestExplainGroups(t *testing.T) {
 		"named-only":  "supports the model but has no supportedModelFormats[].autoSelect=true entry, so automatic selection skips it (pin it explicitly via spec.runtime.name instead)",
 		"other-entry": "matching format safetensors is not autoSelect-enabled (a different supportedModelFormats entry on this runtime has autoSelect=true, but not the one that matches this model)",
 		"negative":    "auto-select score is 0",
+		"unset-entry": "matching format safetensors is not autoSelect-enabled (a different supportedModelFormats entry on this runtime has autoSelect=true, but not the one that matches this model)",
 	}
 	for name, want := range wantReason {
 		c := byName[name]

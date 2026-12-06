@@ -38,13 +38,13 @@ func entryWeights(e Entry) (format, framework int) {
 	return format, framework
 }
 
-// bestScore is the runtime's auto-selection score: the highest entryScore of the entries that do
-// not set autoSelect: false, with the index of the entry that gave it. A score of 0 or less
-// reports index -1.
+// bestScore is the runtime's auto-selection score: the highest entryScore of the entries that set
+// autoSelect: true, with the index of the entry that gave it. OME leaves an entry that sets
+// autoSelect: false or leaves it unset out of the score. A score of 0 or less reports index -1.
 func bestScore(model Model, rt Runtime) (score, index int) {
 	index = -1
 	for i, e := range rt.Entries {
-		if e.AutoSelect != nil && !*e.AutoSelect {
+		if e.AutoSelect == nil || !*e.AutoSelect {
 			continue
 		}
 		if s := entryScore(model, e); s > score {

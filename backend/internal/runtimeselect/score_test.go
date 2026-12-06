@@ -38,7 +38,7 @@ func TestEntryScore(t *testing.T) {
 func TestBestScore(t *testing.T) {
 	rt := clusterRuntime("rt",
 		llamaEntry(boolean(false), 9, 1, 1), // left out of the score
-		llamaEntry(nil, 2, 1, 1),            // counts: unset autoSelect
+		llamaEntry(nil, 5, 1, 1),            // left out too: unset autoSelect
 		llamaEntry(boolean(true), 3, 1, 1),  // the best
 		Entry{Format: &Versioned{Name: "gguf"}, Framework: &Versioned{Name: "transformers"}, AutoSelect: boolean(true), Priority: 50},
 	)
@@ -46,9 +46,11 @@ func TestBestScore(t *testing.T) {
 	if score != 6 || index != 2 {
 		t.Fatalf("got score=%d index=%d, want 6 and 2", score, index)
 	}
-	none := clusterRuntime("rt", llamaEntry(boolean(false), 1, 1, 1))
-	if score, index := bestScore(llama(), none); score != 0 || index != -1 {
-		t.Fatalf("got score=%d index=%d, want 0 and -1", score, index)
+	for _, autoSelect := range []*bool{boolean(false), nil} {
+		none := clusterRuntime("rt", llamaEntry(autoSelect, 1, 1, 1))
+		if score, index := bestScore(llama(), none); score != 0 || index != -1 {
+			t.Fatalf("got score=%d index=%d, want 0 and -1", score, index)
+		}
 	}
 	if got := scoreReason(6, 2, rt.Entries[2]); got != "score 6 = (1 + 1) * 3 from supportedModelFormats[2]" {
 		t.Fatalf("unexpected reason %q", got)
