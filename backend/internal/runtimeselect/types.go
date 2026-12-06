@@ -55,8 +55,8 @@ type Candidate struct {
 	// of its entries sets autoSelect: true and its score is above 0.
 	AutoSelect bool `json:"autoSelect"`
 	// Score is the auto-selection score: the best (format weight + framework weight) × priority
-	// over the entries that match the model's format and framework and do not set
-	// autoSelect: false. It is 0 unless AutoSelect is true.
+	// over the entries that match the model's format and framework and set autoSelect: true.
+	// It is 0 unless AutoSelect is true.
 	Score int `json:"score"`
 	// Reasons say which entry matched, how the score came about, and why OME would not pick a
 	// compatible runtime on its own.
@@ -85,8 +85,8 @@ type Entry struct {
 	Architecture *string
 	Quantization *string
 	// AutoSelect is the entry's autoSelect. Only an entry that sets it to true makes the runtime
-	// auto-selectable; an entry that sets it to false is left out of the score, an unset one
-	// counts.
+	// auto-selectable and counts toward the score; an entry that sets it to false or leaves it
+	// unset is left out of the score.
 	AutoSelect *bool
 	// Priority multiplies the entry's weights in the score; 1 when unset.
 	Priority int
